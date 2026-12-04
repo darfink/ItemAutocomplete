@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.2.1] - 2026-12-04
+
+### Changed
+
+- Updated the retail interface version to 12.1.7
+
 ### Fixed
 
 - Messages with a completed item link were blocked whilst the game restricts
@@ -145,6 +151,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Changed default no. of items searched/frame from 1500 -> 2000.
 
 [unreleased]: https://github.com/darfink/ItemAutocomplete/compare/v2.2.0...HEAD
+[2.2.1]: https://github.com/darfink/ItemAutocomplete/compare/v2.2.0...v2.2.1
 [2.2.0]: https://github.com/darfink/ItemAutocomplete/compare/v2.1.0...v2.2.0
 [2.1.0]: https://github.com/darfink/ItemAutocomplete/compare/v2.0.8...v2.1.0
 [2.0.8]: https://github.com/darfink/ItemAutocomplete/compare/v2.0.7...v2.0.8
