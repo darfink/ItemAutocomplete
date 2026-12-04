@@ -9,7 +9,7 @@ This is an autocomplete addon for item links in World of Warcraft: Forever, reta
 | Client                          | TOC                            | Interface |
 | ------------------------------- | ------------------------------ | --------- |
 | Forever                         | `ItemAutocomplete_Camelot.toc`  | 16001     |
-| Retail (Midnight)               | `ItemAutocomplete_Mainline.toc` | 120105    |
+| Retail (Midnight)               | `ItemAutocomplete_Mainline.toc` | 120107    |
 | Classic Era & 20th Anniversary  | `ItemAutocomplete_Vanilla.toc` | 11509     |
 | Burning Crusade Anniversary     | `ItemAutocomplete_TBC.toc`     | 20506     |
 | Wrath Classic                   | `ItemAutocomplete_Wrath.toc`   | 30405     |
