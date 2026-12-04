@@ -21,6 +21,23 @@ local function IsSecretValue(value)
   return _G.issecretvalue ~= nil and _G.issecretvalue(value)
 end
 
+-- Returns whether the game restricts addon chat at the moment (retail)
+--
+-- Text an addon inserts into a chat edit box carries the addon's taint. Whilst
+-- addon chat is restricted (e.g. in battlegrounds), the game blocks sending
+-- such a message: "ItemAutocomplete blocked from using UNKNOWN()".
+local function IsChatRestricted()
+  local restrictedActions = _G.C_RestrictedActions
+  local restrictionTypes = _G.Enum and _G.Enum.AddOnRestrictionType
+
+  if restrictedActions == nil or restrictedActions.IsAddOnRestrictionActive == nil or
+    restrictionTypes == nil or restrictionTypes.Chat == nil then
+    return false
+  end
+
+  return restrictedActions.IsAddOnRestrictionActive(restrictionTypes.Chat)
+end
+
 ------------------------------------------
 -- Class definition
 ------------------------------------------
@@ -42,6 +59,7 @@ function ChatAutocompleteIntegrator.New(eventSource)
   self.editBoxCursorOffsets = {}
   self.eventSource = eventSource
   self.initialCursorOffsetX = nil
+  self.isChatRestrictionNoticeShown = false
   self.keyInterceptor = nil
   self.methods = util.ContextBinder(self)
   self.statusProvider = nil
@@ -126,6 +144,11 @@ function ChatAutocompleteIntegrator:_OnQueryComplete(editBox, entries, searchInf
     return
   end
 
+  -- Since this is received asynchronously, addon chat may have become restricted
+  if IsChatRestricted() then
+    return self.buttonMenu:Hide()
+  end
+
   local searchTerm = self:_GetEditBoxSearchTerm(editBox)
 
   -- Since this is received asynchronously, discard the result if it has become irrelevant
@@ -180,6 +203,12 @@ function ChatAutocompleteIntegrator:_OnEntrySelected(editBox, entry)
     return self.buttonMenu:Hide()
   end
 
+  -- Addon chat became restricted whilst the menu was shown
+  if IsChatRestricted() then
+    self:_NotifyChatRestricted()
+    return self.buttonMenu:Hide()
+  end
+
   local searchTerm, prefixText, suffixText = self:_GetEditBoxSearchTerm(editBox)
   local link = self.activeCompletionSource:GetEntryLink(entry)
 
@@ -212,6 +241,14 @@ function ChatAutocompleteIntegrator:_OnChatTextChanged(editBox, isUserInput)
     return
   end
 
+  -- An inserted link would get the message blocked, so the menu isn't shown
+  if IsChatRestricted() then
+    self.buttonMenu:Hide()
+    self:_NotifyChatRestricted()
+    return
+  end
+
+  self.isChatRestrictionNoticeShown = false
   self.activeCompletionSource:QueryAsync(searchTerm, function(entries)
     self:_OnQueryComplete(editBox, entries, {
       searchTerm = searchTerm,
@@ -276,6 +313,18 @@ end
 
 function ChatAutocompleteIntegrator:_OnChatFocusLost(_)
   self.buttonMenu:Hide()
+end
+
+-- Explains, once per restriction, why no menu is shown
+function ChatAutocompleteIntegrator:_NotifyChatRestricted()
+  if self.isChatRestrictionNoticeShown then
+    return
+  end
+
+  self.isChatRestrictionNoticeShown = true
+  util.PrettyPrint('Completion is paused whilst the game restricts addon chat ' ..
+                     '(e.g. in battlegrounds), since a message with an inserted link ' ..
+                     'would be blocked. Shift-click items to link them meanwhile.')
 end
 
 function ChatAutocompleteIntegrator:_GetEditBoxSearchTerm(editBox)
