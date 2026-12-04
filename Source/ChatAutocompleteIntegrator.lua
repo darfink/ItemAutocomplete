@@ -27,15 +27,9 @@ end
 -- addon chat is restricted (e.g. in battlegrounds), the game blocks sending
 -- such a message: "ItemAutocomplete blocked from using UNKNOWN()".
 local function IsChatRestricted()
-  local restrictedActions = _G.C_RestrictedActions
-  local restrictionTypes = _G.Enum and _G.Enum.AddOnRestrictionType
-
-  if restrictedActions == nil or restrictedActions.IsAddOnRestrictionActive == nil or
-    restrictionTypes == nil or restrictionTypes.Chat == nil then
-    return false
-  end
-
-  return restrictedActions.IsAddOnRestrictionActive(restrictionTypes.Chat)
+  local restrictionTypes = Enum.AddOnRestrictionType
+  return restrictionTypes ~= nil and
+           _G.C_RestrictedActions.IsAddOnRestrictionActive(restrictionTypes.Chat)
 end
 
 ------------------------------------------
@@ -144,11 +138,6 @@ function ChatAutocompleteIntegrator:_OnQueryComplete(editBox, entries, searchInf
     return
   end
 
-  -- Since this is received asynchronously, addon chat may have become restricted
-  if IsChatRestricted() then
-    return self.buttonMenu:Hide()
-  end
-
   local searchTerm = self:_GetEditBoxSearchTerm(editBox)
 
   -- Since this is received asynchronously, discard the result if it has become irrelevant
@@ -183,7 +172,15 @@ end
 
 -- Anchors the menu above the edit box, or below it if there's no room above
 function ChatAutocompleteIntegrator:_AnchorButtonMenu(editBox, cursorOffsetX)
-  local offsetX = editBox:GetTextInsets() + (cursorOffsetX or 0)
+  local insetLeft = editBox:GetTextInsets()
+
+  -- The inset makes room for the chat header, which may name a player. Whilst
+  -- the game restricts addons, that name may be a secret, and so is the inset.
+  if IsSecretValue(insetLeft) then
+    insetLeft = 0
+  end
+
+  local offsetX = insetLeft + (cursorOffsetX or 0)
   local offsetY = AUTOCOMPLETE_DEFAULT_Y_OFFSET or 3
   local menuTop = ((editBox:GetTop() or 0) + self.buttonMenu:GetHeight() + offsetY) *
                     editBox:GetEffectiveScale()
@@ -248,7 +245,6 @@ function ChatAutocompleteIntegrator:_OnChatTextChanged(editBox, isUserInput)
     return
   end
 
-  self.isChatRestrictionNoticeShown = false
   self.activeCompletionSource:QueryAsync(searchTerm, function(entries)
     self:_OnQueryComplete(editBox, entries, {
       searchTerm = searchTerm,
@@ -315,16 +311,14 @@ function ChatAutocompleteIntegrator:_OnChatFocusLost(_)
   self.buttonMenu:Hide()
 end
 
--- Explains, once per restriction, why no menu is shown
+-- Explains, once per session, why no menu is shown
 function ChatAutocompleteIntegrator:_NotifyChatRestricted()
   if self.isChatRestrictionNoticeShown then
     return
   end
 
   self.isChatRestrictionNoticeShown = true
-  util.PrettyPrint('Completion is paused whilst the game restricts addon chat ' ..
-                     '(e.g. in battlegrounds), since a message with an inserted link ' ..
-                     'would be blocked. Shift-click items to link them meanwhile.')
+  util.PrettyPrint('Paused whilst the game restricts addon chat. Shift-click items to link them.')
 end
 
 function ChatAutocompleteIntegrator:_GetEditBoxSearchTerm(editBox)

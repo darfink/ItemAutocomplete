@@ -9,11 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- Messages with a completed item link are no longer blocked whilst the game
-  restricts addon chat (e.g. in battlegrounds on retail and Forever), which
-  reported "ItemAutocomplete blocked from using UNKNOWN()". Text an add-on
-  inserts into the chat edit box carries its taint, so completion is paused
-  during the restriction, and a notice explains why the menu isn't shown
+- Messages with a completed item link were blocked whilst the game restricts
+  addon chat, e.g. in battlegrounds on retail and Forever ("ItemAutocomplete
+  blocked from using UNKNOWN()"). The game blocks any text an addon inserts,
+  so completion is now paused during the restriction, with a notice once per
+  session. Thanks to @boktai1000
+- The menu errored when it was placed whilst the game restricted addons
 
 ## [2.2.0] - 2026-11-08
 
